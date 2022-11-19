@@ -67,3 +67,17 @@ class AllDayEvent: JZAllDayEvent {
     }
 }
 ```
+
+In order to active all-day feature, there are only two things you need to do.
+
+1. Inherit our Event class from `JZAllDayEvent` to ensure the `isAllDay` variable is added.
+2. In your customized `CalendarViewWeekView`, override the `viewForSupplementaryElementOfKind` and use `updateView` in `AllDayHeader `to update your all-day view with your own views.
+
+To add events into calendar view
+
+In `JZCalendarWeekView`, the data model is using [Date: [Event]] dictionary because for each day (a section in collectionView), there might be some events.
+
+A static function called `getIntraEventsByDate` provided in `JZWeekViewHelper` allows you to transform your events list into [Date: [Event]] dictionary.
+```swift
+open class func getIntraEventsByDate<T: JZBaseEvent>(originalEvents: [T]) -> [Date: [T]]
+```
