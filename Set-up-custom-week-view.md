@@ -73,7 +73,44 @@ extension JZBaseWeekView: UICollectionViewDelegate, UICollectionViewDelegateFlow
 
 ### UICollectionViewDelegate
 
+`UICollectionView` inherits `UIScrollView`，so protocol `UICollectionViewDelegate` also inherits protocol `UIScrollViewDelegate。
 
+#### **Important features of** `UIScrollView`
+
+  1. `contentSize` 用来标识 UIScrollView 的滚动范围；
+  2. `contentOffset` 用来设置视图原点与可视区域左上角的距离；
+  3. `contentInset` 可用通过 UIEdgeInsetMake(10,10,10,10) 的方法设置一个内边框，这个值可以是负的，能使视图超出可视的滚动范围。
+
+我们可以通过 setContentOffset:animated: 将视图滚动到某一个位置，也可以使用 scrollRectToVisible:animated: 将某块 rect 滚动到可视区域内（如果已经可见则不会滚动）。
+
+#### **Important features of** `UIScrollViewDelegate`
+
+#####  1. `scrollViewDidScroll:`：
+在任何 contentOffset 发生改变的时刻调用。可以用来自定义一个下拉刷新控件。
+#####  2. `scrollViewWillBeginDragging:`：
+在 scrollView 被拖拽的时候调用。可以在此时暂停一些复杂操作以保证滑动的流畅性。
+```swift
+open func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+        // Only check when scroll direction is nil to ensure the direction for this scroll before it ends
+        // Because if swipe again before scroll ends, this method will be called again but the direction should be the same
+        if self.scrollDirection != nil { return }
+        // Warning: scrollViewWillBeginDragging contentOffset value might be incorrect, 0.5 or 1 pixel difference, ignored for now
+        self.scrollDirection = self.getBeginDraggingScrollDirection()
+        // deceleration rate should be normal in vertical scroll
+        scrollView.decelerationRate = self.scrollDirection!.direction == .horizontal ? .fast : .normal
+    }
+```
+- `decelerationRate`: A floating-point value that determines the rate of deceleration after the user lifts their finger.
+
+
+#####  3. `scrollViewWillEndDragging:withVelocity:targetContentOffset:`：
+在用户结束拖拽并抬起手指后调用。第二个参数表示结束拖动时的速度。第三个参数表示最终结束滚动时的 contentOffset 值，这里是一个 CGPoint 的指针，我们可以让其指向一个新的 CGPoint 以自由控制最终的 contentOffset 大小。除了让我们改变最终停止的位置，这个方法还可以使我们能够对要展示区域的数据提前进行准备。
+##### 4. `scrollViewShouldScrollToTop:`：
+在用户点击状态栏的时候回调，返回 YES 允许 scrollView 滚动到顶端。
+#####  5. `scrollViewDidScrollToTop:`：
+在点击顶部状态栏并且滚动到顶端后回调。
+#####  6. `scrollViewDidEndDecelerating:`：
+在结束减速动画的时候调用。可以用来继续之前暂停的复杂操作。
  {
 
     /// Get scrolling direction when first time start beginning dragging until scrolling ends
@@ -87,15 +124,7 @@ extension JZBaseWeekView: UICollectionViewDelegate, UICollectionViewDelegateFlow
         }
     }
 
-    open func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
-        // Only check when scroll direction is nil to ensure the direction for this scroll before it ends
-        // Because if swipe again before scroll ends, this method will be called again but the direction should be the same
-        if self.scrollDirection != nil { return }
-        // Warning: scrollViewWillBeginDragging contentOffset value might be incorrect, 0.5 or 1 pixel difference, ignored for now
-        self.scrollDirection = self.getBeginDraggingScrollDirection()
-        // deceleration rate should be normal in vertical scroll
-        scrollView.decelerationRate = self.scrollDirection!.direction == .horizontal ? .fast : .normal
-    }
+    
 
     open func scrollViewWillEndDragging(_ scrollView: UIScrollView, withVelocity velocity: CGPoint, targetContentOffset: UnsafeMutablePointer<CGPoint>) {
         // vertical scroll should not call paginationEffect
